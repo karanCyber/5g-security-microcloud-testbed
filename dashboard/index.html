@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5G Testbed — Security Dashboard</title>
+<style>
+  :root {
+    --bg:#0e1116; --panel:#161b22; --line:#2b323c; --text:#e6edf3;
+    --muted:#8b949e; --fail:#e5484d; --warn:#f5a623; --pass:#30a46c; --skip:#6e7681;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:-apple-system,Segoe UI,Roboto,sans-serif;
+         background:var(--bg); color:var(--text); }
+  header { padding:1.2rem 1.5rem; border-bottom:1px solid var(--line);
+           display:flex; align-items:baseline; gap:.8rem; flex-wrap:wrap; }
+  h1 { font-size:1.15rem; margin:0; }
+  .muted { color:var(--muted); font-size:.85rem; }
+  main { padding:1.5rem; max-width:1100px; margin:0 auto; }
+  .cards { display:flex; gap:1rem; flex-wrap:wrap; margin-bottom:1.5rem; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px;
+          padding:1rem 1.3rem; min-width:130px; }
+  .card b { display:block; font-size:2rem; line-height:1.1; }
+  .card span { color:var(--muted); font-size:.8rem; }
+  table { width:100%; border-collapse:collapse; background:var(--panel);
+          border:1px solid var(--line); border-radius:10px; overflow:hidden; }
+  th,td { text-align:left; padding:.55rem .7rem; border-bottom:1px solid var(--line);
+          font-size:.85rem; vertical-align:top; }
+  th { background:#1b2129; color:var(--muted); font-weight:600; }
+  .pill { padding:.08rem .5rem; border-radius:999px; font-size:.72rem; color:#fff; }
+  .ev { color:var(--muted); white-space:pre-wrap; max-width:360px; }
+  code { background:#1b2129; padding:0 .25rem; border-radius:4px; }
+  .ctrl { display:block; color:var(--muted); font-size:.76rem; }
+  .load { text-align:center; color:var(--muted); padding:2rem; }
+  button { background:#238636; color:#fff; border:0; border-radius:6px;
+           padding:.4rem .8rem; cursor:pointer; font-size:.82rem; }
+</style>
+</head>
+<body>
+<header>
+  <h1>5G Security Micro Cloud Testbed</h1>
+  <span class="muted" id="meta">loading results…</span>
+  <span style="flex:1"></span>
+  <button onclick="load()">Refresh</button>
+</header>
+<main>
+  <div class="cards" id="cards"></div>
+  <div id="table"><div class="load">Point this page at a harness <code>report.json</code>.</div></div>
+</main>
+<script>
+const COLOR = { fail:"var(--fail)", warn:"var(--warn)", pass:"var(--pass)", skip:"var(--skip)" };
+
+async function load() {
+  // Looks for report.json next to the harness output. Adjust path as needed.
+  const candidates = ["../harness/out/report.json", "report.json"];
+  let data = null;
+  for (const url of candidates) {
+    try { const r = await fetch(url, {cache:"no-store"}); if (r.ok) { data = await r.json(); break; } }
+    catch (e) { /* try next */ }
+  }
+  if (!data) { document.getElementById("meta").textContent =
+      "no report.json found — run the harness first"; return; }
+  render(data);
+}
+
+function render(d) {
+  document.getElementById("meta").textContent =
+    `target ${d.target} · generated ${d.generated_at}`;
+  const s = d.summary;
+  document.getElementById("cards").innerHTML = `
+    <div class="card"><b>${s.total}</b><span>tests run</span></div>
+    <div class="card"><b style="color:var(--fail)">${s.failed}</b><span>failed</span></div>
+    <div class="card"><b>${s.worst_severity}</b><span>worst severity</span></div>
+    <div class="card"><b style="color:var(--pass)">${s.by_status.pass||0}</b><span>passed</span></div>`;
+  const rank = { critical:5, high:4, medium:3, low:2, info:1 };
+  const rows = d.findings.slice().sort((a,b)=>
+      (a.status!=="fail")-(b.status!=="fail") || rank[b.severity]-rank[a.severity])
+    .map(f => `
+      <tr>
+        <td><code>${f.test_id}</code></td>
+        <td>${f.title}</td>
+        <td><span class="pill" style="background:${COLOR[f.status]}">${f.status.toUpperCase()}</span></td>
+        <td>${f.severity}</td>
+        <td class="ev">${escapeHtml(f.evidence)}</td>
+        <td>${f.controls.map(c=>`<span class="ctrl">${c.framework} <b>${c.control}</b></span>`).join("")||"—"}</td>
+      </tr>`).join("");
+  document.getElementById("table").innerHTML = `
+    <table><tr><th>ID</th><th>Test</th><th>Status</th><th>Sev</th>
+      <th>Evidence</th><th>Controls</th></tr>${rows}</table>`;
+}
+
+function escapeHtml(s){ return s.replace(/[&<>]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])); }
+load();
+</script>
+</body>
+</html>

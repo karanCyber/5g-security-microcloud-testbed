@@ -1,0 +1,106 @@
+# Core 5G network functions. Trimmed to the NFs the harness interacts with
+# (NRF, AMF, SMF, UPF); AUSF/UDM/UDR/PCF/BSF/NSSF follow the same pattern.
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: nrf, namespace: 5gc, labels: { app: nrf, nf: nrf } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: nrf } }
+  template:
+    metadata: { labels: { app: nrf, nf: nrf } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: mc-control }
+      containers:
+        - name: nrf
+          image: openverso/open5gs:2.7.0
+          command: ["open5gs-nrfd"]
+          ports: [{ containerPort: 7777, name: sbi }]
+---
+apiVersion: v1
+kind: Service
+metadata: { name: nrf, namespace: 5gc }
+spec:
+  selector: { app: nrf }
+  ports: [{ name: sbi, port: 7777, targetPort: 7777 }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: amf, namespace: 5gc, labels: { app: amf, nf: amf } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: amf } }
+  template:
+    metadata: { labels: { app: amf, nf: amf } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: mc-control }
+      containers:
+        - name: amf
+          image: openverso/open5gs:2.7.0
+          command: ["open5gs-amfd"]
+          ports:
+            - { containerPort: 7777, name: sbi }
+            - { containerPort: 38412, name: ngap, protocol: SCTP }
+          volumeMounts:
+            - { name: cfg, mountPath: /etc/open5gs/amf.yaml, subPath: amf.yaml }
+      volumes:
+        - name: cfg
+          configMap: { name: open5gs-config }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: amf, namespace: 5gc }
+spec:
+  selector: { app: amf }
+  ports:
+    - { name: sbi,  port: 7777,  targetPort: 7777 }
+    - { name: ngap, port: 38412, targetPort: 38412, protocol: SCTP }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: smf, namespace: 5gc, labels: { app: smf, nf: smf } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: smf } }
+  template:
+    metadata: { labels: { app: smf, nf: smf } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: mc-control }
+      containers:
+        - name: smf
+          image: openverso/open5gs:2.7.0
+          command: ["open5gs-smfd"]
+          ports: [{ containerPort: 7777, name: sbi }]
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: upf, namespace: 5gc, labels: { app: upf, nf: upf } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: upf } }
+  template:
+    metadata: { labels: { app: upf, nf: upf } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: mc-user }   # user-plane node
+      containers:
+        - name: upf
+          image: openverso/open5gs:2.7.0
+          command: ["open5gs-upfd"]
+          securityContext:
+            capabilities: { add: ["NET_ADMIN"] }   # needs to build GTP-U tun
+          ports:
+            - { containerPort: 2152, name: gtpu, protocol: UDP }
+            - { containerPort: 8805, name: pfcp, protocol: UDP }
+          volumeMounts:
+            - { name: cfg, mountPath: /etc/open5gs/upf.yaml, subPath: upf.yaml }
+      volumes:
+        - name: cfg
+          configMap: { name: open5gs-config }
+---
+apiVersion: v1
+kind: Service
+metadata: { name: upf, namespace: 5gc }
+spec:
+  selector: { app: upf }
+  ports:
+    - { name: gtpu, port: 2152, targetPort: 2152, protocol: UDP }

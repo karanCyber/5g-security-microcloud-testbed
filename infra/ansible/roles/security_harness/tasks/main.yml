@@ -1,0 +1,29 @@
+---
+# Install the Python/Bash security harness and its native tooling on the
+# attacker node.
+- name: Install security tooling
+  ansible.builtin.apt:
+    name: [python3, python3-pip, python3-venv, nmap, ettercap-text-only, git]
+    state: present
+    update_cache: true
+
+- name: Copy harness to the attacker node
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../harness/"
+    dest: /opt/5g-harness/
+    mode: "0755"
+
+- name: Install Python requirements
+  ansible.builtin.pip:
+    requirements: /opt/5g-harness/requirements.txt
+    virtualenv: /opt/5g-harness/.venv
+
+- name: Drop a convenience runner
+  ansible.builtin.copy:
+    dest: /usr/local/bin/run-5g-scan
+    mode: "0755"
+    content: |
+      #!/usr/bin/env bash
+      cd /opt/5g-harness
+      exec .venv/bin/python -m core.runner --target "${1:-10.10.0.10}" \
+        --suite "${2:-full}" --report out/report.html

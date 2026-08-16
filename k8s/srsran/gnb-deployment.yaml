@@ -1,0 +1,61 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: { name: srsran-config, namespace: 5gc }
+data:
+  gnb.yaml: |
+    amf:
+      addr: amf.5gc.svc.cluster.local     # N2 to the AMF
+      bind_addr: 0.0.0.0
+    ru_sdr:
+      device_driver: zmq                  # simulated radio (no SDR hardware)
+    cell_cfg:
+      plmn: "99970"
+      tac: 1
+  ue.yaml: |
+    ue:
+      imsi: "999700000000001"
+      k:   "465B5CE8B199B49FAA5F0A2EE238A6BC"
+      opc: "E8ED289DEBA952E4283B54E88E6183CA"
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: srsran-gnb, namespace: 5gc, labels: { app: srsran-gnb } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: srsran-gnb } }
+  template:
+    metadata: { labels: { app: srsran-gnb } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: mc-ran }
+      containers:
+        - name: gnb
+          image: softwareradiosystems/srsran_project:latest
+          command: ["gnb", "-c", "/etc/srsran/gnb.yaml"]
+          volumeMounts:
+            - { name: cfg, mountPath: /etc/srsran/gnb.yaml, subPath: gnb.yaml }
+      volumes:
+        - name: cfg
+          configMap: { name: srsran-config }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: { name: srsue, namespace: 5gc, labels: { app: srsue } }
+spec:
+  replicas: 1
+  selector: { matchLabels: { app: srsue } }
+  template:
+    metadata: { labels: { app: srsue } }
+    spec:
+      nodeSelector: { kubernetes.io/hostname: mc-ran }
+      containers:
+        - name: ue
+          image: softwareradiosystems/srsran_4g:latest
+          command: ["srsue", "/etc/srsran/ue.yaml"]
+          securityContext:
+            capabilities: { add: ["NET_ADMIN"] }
+          volumeMounts:
+            - { name: cfg, mountPath: /etc/srsran/ue.yaml, subPath: ue.yaml }
+      volumes:
+        - name: cfg
+          configMap: { name: srsran-config }

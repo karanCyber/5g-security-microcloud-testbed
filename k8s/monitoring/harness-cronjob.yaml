@@ -1,0 +1,36 @@
+# Run the security harness on a schedule from inside the micro cloud and keep
+# the latest JSON results for the dashboard.
+apiVersion: batch/v1
+kind: CronJob
+metadata: { name: security-harness, namespace: 5gc }
+spec:
+  schedule: "*/30 * * * *"        # every 30 min
+  jobTemplate:
+    spec:
+      template:
+        spec:
+          restartPolicy: Never
+          nodeSelector: { kubernetes.io/hostname: mc-attacker }
+          containers:
+            - name: harness
+              image: python:3.11-slim
+              command: ["/bin/sh", "-c"]
+              args:
+                - |
+                  pip install -q pyyaml &&
+                  cd /opt/5g-harness &&
+                  python -m core.runner --target amf.5gc.svc.cluster.local \
+                    --suite full --report /results/report.html
+              volumeMounts:
+                - { name: harness, mountPath: /opt/5g-harness }
+                - { name: results, mountPath: /results }
+          volumes:
+            - { name: harness, hostPath: { path: /opt/5g-harness } }
+            - { name: results, persistentVolumeClaim: { claimName: harness-results } }
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: { name: harness-results, namespace: 5gc }
+spec:
+  accessModes: [ReadWriteOnce]
+  resources: { requests: { storage: 1Gi } }

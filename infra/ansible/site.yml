@@ -1,0 +1,56 @@
+---
+# One-touch configuration of the 5G security micro cloud.
+- name: Base hardening + prerequisites on all nodes
+  hosts: all
+  become: true
+  roles:
+    - k8s_node          # containerd, kernel/sysctl tuning (GTP-U, ip_forward)
+
+- name: Bootstrap k3s server
+  hosts: kube_server
+  become: true
+  tasks:
+    - name: Install k3s server
+      ansible.builtin.shell: |
+        curl -sfL https://get.k3s.io | \
+          INSTALL_K3S_EXEC="server --disable traefik --write-kubeconfig-mode 644" sh -
+      args:
+        creates: /usr/local/bin/k3s
+    - name: Read node token
+      ansible.builtin.slurp:
+        src: /var/lib/rancher/k3s/server/node-token
+      register: k3s_token
+    - name: Stash token for agents
+      ansible.builtin.set_fact:
+        k3s_url: "https://{{ ansible_host }}:6443"
+        k3s_node_token: "{{ k3s_token.content | b64decode | trim }}"
+
+- name: Join k3s agents
+  hosts: kube_agents
+  become: true
+  tasks:
+    - name: Install k3s agent
+      ansible.builtin.shell: |
+        curl -sfL https://get.k3s.io | \
+          K3S_URL="{{ hostvars['mc-control'].k3s_url }}" \
+          K3S_TOKEN="{{ hostvars['mc-control'].k3s_node_token }}" sh -
+      args:
+        creates: /usr/local/bin/k3s
+
+- name: Deploy Open5GS 5G core
+  hosts: kube_server
+  become: true
+  roles:
+    - open5gs
+
+- name: Deploy srsRAN gNB + UE simulator
+  hosts: ran
+  become: true
+  roles:
+    - srsran
+
+- name: Set up the security harness on the attacker node
+  hosts: attacker
+  become: true
+  roles:
+    - security_harness

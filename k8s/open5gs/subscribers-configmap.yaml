@@ -1,0 +1,17 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: open5gs-subscribers
+  namespace: 5gc
+data:
+  # Test subscriber matching the srsUE config. In a hardened deployment these
+  # K/OPc values would be unique, secret, and never committed — here they are
+  # the well-known srsRAN test vectors so the simulator can register.
+  subscriber.json: |
+    {
+      "imsi": "999700000000001",
+      "k":   "465B5CE8B199B49FAA5F0A2EE238A6BC",
+      "opc": "E8ED289DEBA952E4283B54E88E6183CA",
+      "apn": "internet",
+      "sst": 1
+    }

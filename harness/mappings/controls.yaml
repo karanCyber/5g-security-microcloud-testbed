@@ -1,0 +1,25 @@
+# Control catalog: canonical references used by test cases.
+# Each entry is framework-scoped so a single finding can cite all three.
+nist_sp_800_53:
+  AC-3:  "Access Enforcement"
+  AC-4:  "Information Flow Enforcement"
+  CM-7:  "Least Functionality"
+  IA-5:  "Authenticator Management"
+  IA-9:  "Service Identification and Authentication"
+  RA-5:  "Vulnerability Monitoring and Scanning"
+  SC-7:  "Boundary Protection"
+  SC-8:  "Transmission Confidentiality and Integrity"
+
+etsi_ts_133_501:
+  "5.1":  "Security requirements on the gNB"
+  "6.7":  "Security of the Service Based Interface"
+  "9.2":  "Security of N2 interface"
+  "9.3":  "Security of N3 interface"
+  "13.1": "SBI protection (TLS)"
+
+three_gpp_ts_33_501:
+  "6":    "Security procedures for AKA / subscriber auth"
+  "9":    "Security for non-service-based interfaces (N2/N3)"
+  "9.3":  "Trust boundary and UP security for N3"
+  "13.1": "Protection at the network layer / SBI TLS"
+  "13.3": "Authentication and authorization between NFs (mTLS/OAuth2)"

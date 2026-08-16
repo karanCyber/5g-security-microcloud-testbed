@@ -1,0 +1,25 @@
+---
+# Deploy the Open5GS 5G core onto the k3s micro cloud from the k8s/ manifests.
+- name: Copy 5G core manifests to the control node
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/../../k8s/"
+    dest: /opt/5g/k8s/
+    mode: "0644"
+
+- name: Create the 5gc namespace
+  ansible.builtin.command: kubectl apply -f /opt/5g/k8s/open5gs/namespace.yaml
+  environment: { KUBECONFIG: /etc/rancher/k3s/k3s.yaml }
+  register: ns
+  changed_when: "'created' in ns.stdout"
+
+- name: Apply Open5GS core (NRF, AMF, SMF, UPF, subscribers, config)
+  ansible.builtin.command: kubectl apply -f /opt/5g/k8s/open5gs/
+  environment: { KUBECONFIG: /etc/rancher/k3s/k3s.yaml }
+  register: apply
+  changed_when: "'created' in apply.stdout or 'configured' in apply.stdout"
+
+- name: Wait for AMF to become ready
+  ansible.builtin.command: >
+    kubectl -n 5gc rollout status deploy/amf --timeout=180s
+  environment: { KUBECONFIG: /etc/rancher/k3s/k3s.yaml }
+  changed_when: false

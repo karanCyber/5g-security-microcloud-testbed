@@ -1,0 +1,30 @@
+---
+# Prereqs common to every node in the micro cloud.
+- name: Load kernel modules for k8s + GTP-U user plane
+  community.general.modprobe:
+    name: "{{ item }}"
+  loop: [overlay, br_netfilter, gtp]
+  failed_when: false
+
+- name: Persist required sysctls (bridge nf + IP forwarding for UPF)
+  ansible.posix.sysctl:
+    name: "{{ item.k }}"
+    value: "{{ item.v }}"
+    sysctl_set: true
+    reload: true
+  loop:
+    - { k: net.bridge.bridge-nf-call-iptables, v: "1" }
+    - { k: net.ipv4.ip_forward,                v: "1" }
+    - { k: net.ipv6.conf.all.forwarding,       v: "1" }
+
+- name: Install base packages
+  ansible.builtin.apt:
+    name: [containerd, curl, iproute2, iptables]
+    state: present
+    update_cache: true
+
+- name: Ensure containerd is running
+  ansible.builtin.service:
+    name: containerd
+    state: started
+    enabled: true

@@ -1,0 +1,33 @@
+# Terraform
+**/.terraform/*
+*.tfstate
+*.tfstate.*
+crash.log
+*.tfvars
+!example.tfvars
+override.tf
+override.tf.json
+
+# Ansible
+*.retry
+inventory.local.ini
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+harness/out/
+
+# Secrets / keys
+*.pem
+*.key
+secrets.yml
+.env
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/
+*.swp

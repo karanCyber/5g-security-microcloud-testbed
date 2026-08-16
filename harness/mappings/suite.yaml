@@ -1,0 +1,18 @@
+# Test suites. 'baseline' runs everywhere (incl. mock). 'full' adds tests that
+# require a real deployed core / on-path position.
+suites:
+  baseline:
+    - tc_nf_port_scan
+    - tc_sbi_tls_exposure
+    - tc_ngap_exposure
+    - tc_db_exposure
+    - tc_default_subscriber
+  full:
+    - tc_nf_port_scan
+    - tc_sbi_tls_exposure
+    - tc_sbi_mtls
+    - tc_ngap_exposure
+    - tc_gtpu_injection
+    - tc_arp_mitm
+    - tc_db_exposure
+    - tc_default_subscriber

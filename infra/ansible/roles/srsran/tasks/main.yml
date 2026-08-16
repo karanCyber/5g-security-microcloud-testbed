@@ -1,0 +1,16 @@
+---
+# Deploy the srsRAN gNB + srsUE simulator. Runs as a k8s workload pinned to the
+# RAN node; connects to the AMF (N2) and UPF (N3).
+- name: Apply srsRAN gNB + UE manifests
+  ansible.builtin.command: kubectl apply -f /opt/5g/k8s/srsran/
+  environment: { KUBECONFIG: /etc/rancher/k3s/k3s.yaml }
+  delegate_to: mc-control
+  register: apply
+  changed_when: "'created' in apply.stdout or 'configured' in apply.stdout"
+
+- name: Wait for gNB to attach to the core
+  ansible.builtin.command: >
+    kubectl -n 5gc rollout status deploy/srsran-gnb --timeout=180s
+  environment: { KUBECONFIG: /etc/rancher/k3s/k3s.yaml }
+  delegate_to: mc-control
+  changed_when: false

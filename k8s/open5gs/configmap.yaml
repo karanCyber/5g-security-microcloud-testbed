@@ -1,0 +1,35 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: open5gs-config
+  namespace: 5gc
+data:
+  # Minimal, testbed-oriented Open5GS config. PLMN 999/70 is the standard
+  # Open5GS/srsRAN test PLMN. TLS on the SBI is intentionally left OFF here so
+  # the harness has something to find; flip `tls` on to see tc_sbi_tls_exposure PASS.
+  amf.yaml: |
+    amf:
+      sbi:
+        - addr: 0.0.0.0
+          port: 7777
+      ngap:
+        - addr: 0.0.0.0
+      guami:
+        - plmn_id: { mcc: 999, mnc: 70 }
+          amf_id: { region: 2, set: 1 }
+      tai:
+        - plmn_id: { mcc: 999, mnc: 70 }
+          tac: 1
+      plmn_support:
+        - plmn_id: { mcc: 999, mnc: 70 }
+          s_nssai:
+            - sst: 1
+  upf.yaml: |
+    upf:
+      pfcp:
+        - addr: 0.0.0.0
+      gtpu:
+        - addr: 0.0.0.0            # N3 GTP-U bound wide (testbed)
+      subnet:
+        - addr: 10.45.0.1/16
+          dnn: internet
